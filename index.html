@@ -2,12 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>내 택배함</title>
 <meta name="description" content="운송장 번호나 배송 문자를 붙여 넣으면 택배사 공식 조회 페이지를 열어 줘요.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#111214" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#fafafa" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme:dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="내 택배함">
 <meta property="og:title" content="내 택배함">
@@ -16,46 +16,72 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-:root{--bg:#f4f5f7;--card:#fff;--ink:#17191c;--sub:#646a73;--line:#dfe2e7;--accent:#c8251f;--on:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#111214;--card:#1b1d21;--ink:#eceef1;--sub:#9aa0a9;--line:#30343b;--accent:#ff6b60;--on:#17191c}}
-*{box-sizing:border-box}
+:root{color-scheme:light;--bg:#fafafa;--card:#fff;--ink:#111113;--sub:#66666c;--line:#e6e6e9;--edge:#8f8f96;--press:#efeff1;--accent:#d3271c}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0c0c0d;--card:#161618;--ink:#f3f3f4;--sub:#9c9ca3;--line:#29292d;--edge:#6e6e76;--press:#232327;--accent:#ff6a5e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
-main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:24px;margin:0 0 12px}h2{font-size:15px;color:var(--sub);margin:24px 0 8px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
-label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
-input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
-button,a.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;text-decoration:none;text-align:center;cursor:pointer}
-.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
-.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1;min-width:0}
-.num{font-size:18px;font-variant-numeric:tabular-nums;user-select:all;word-break:break-all}
-.meta{color:var(--sub);font-size:13px}
-#msg{min-height:22px;font-size:14px;color:var(--accent);margin:6px 0 0}
-.wrap{position:relative}.wrap textarea{padding-right:48px}
-.x{position:absolute;top:4px;right:4px;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--sub);font-size:18px}
-.hist{position:relative}.hist>.meta{margin-right:44px}
-.found+.found{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
-#doneBox>summary{cursor:pointer;color:var(--sub);font-size:15px;font-weight:600;padding:12px 0}
-#doneList .num{color:var(--sub)}
-#install strong{display:block;margin-bottom:4px}#install p{margin:0;font-size:14px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:520px;margin:0 auto;padding:calc(32px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+header svg{width:28px;height:28px;color:var(--accent)}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.02em;margin:0}
+h2{font-size:18px;line-height:1.3;letter-spacing:-.01em;margin:0}
+p{margin:0}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+textarea{display:block;width:100%;min-height:80px;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:14px 48px 14px 16px;resize:none}
+textarea::placeholder{color:var(--sub);opacity:1}
+button,a.btn{font:inherit;font-size:15px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 14px;text-decoration:none;cursor:pointer;transition:background-color .15s,opacity .15s}
+button:active,a.btn:active{background:var(--press)}
+a.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--bg);min-height:52px;font-size:16px;border-radius:12px}
+a.btn.primary:active{background:var(--ink);opacity:.75}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.row>*{flex:1 1 auto}
+.num{font-size:19px;font-weight:600;letter-spacing:.01em;font-variant-numeric:tabular-nums;user-select:all;-webkit-user-select:all;word-break:break-all}
+.meta{color:var(--sub);font-size:14px}
+.wrap{position:relative}
+.x{position:absolute;top:2px;right:2px;min-width:44px;padding:0;border:0;background:transparent;color:var(--sub)}
+.x svg{width:18px;height:18px}
+.x.sure{color:var(--accent);padding:0 10px}
+#msg{font-size:14px;color:var(--sub);margin-top:10px}#msg:empty{display:none}#msg.bad{color:var(--accent)}
+.found+.found{border-top:1px solid var(--line);margin-top:16px}
+.found .num{margin-top:14px}
+summary{cursor:pointer;color:var(--sub);font-size:14px;min-height:44px;display:flex;align-items:center;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:7px;height:7px;margin-left:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+.found details .row{margin-top:0}
+section{margin-top:40px}
+#list,#doneList{border-top:1px solid var(--line)}#list{margin-top:12px}
+.hist{position:relative;padding:16px 0;border-bottom:1px solid var(--line)}
+.hist>.meta{margin-right:52px}.hist .x{top:6px;right:-12px}
+.hist .row>*{flex:0 0 auto}
+.empty{padding:28px 0;color:var(--sub);font-size:15px}
+#doneBox{margin-top:16px}#doneHead{font-size:15px;font-weight:600}
+#doneList .num{color:var(--sub);font-weight:500}
+#install{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px;margin-bottom:28px}
+#install strong{display:block;margin-bottom:4px}#install p{font-size:14px;color:var(--sub)}
+#install a.btn.primary{min-height:44px;font-size:15px;border-radius:10px}
+footer{margin-top:40px;color:var(--sub);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<h1>📦 내 택배함</h1>
-<div class="card" id="install" hidden><strong>번호를 넣기 전에 홈 화면에 추가하세요</strong><p id="how"></p><div class="row"><a class="btn primary" id="ext" hidden>사파리로 열기</a><button type="button" id="later">그냥 쓰기</button></div></div>
-<form class="card" id="form">
+<header><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20.5 7.4v9.2L12 21.2l-8.5-4.6V7.4z"/><path d="M3.5 7.4 12 12l8.5-4.6M12 12v9.2M7.7 5.1l8.6 4.6"/></svg><h1>내 택배함</h1></header>
+<div id="install" hidden><strong>번호를 넣기 전에 홈 화면에 추가하세요</strong><p id="how"></p><div class="row"><a class="btn primary" id="ext" hidden>사파리로 열기</a><button type="button" id="later">그냥 쓰기</button></div></div>
+<form id="form">
 <label for="num">운송장 번호 또는 배송 문자</label>
-<div class="wrap"><textarea id="num" rows="2" placeholder="번호를 넣거나 문자를 붙여 넣으세요"></textarea><button type="button" class="x" id="clear" aria-label="입력한 번호 지우기" hidden>✕</button></div>
+<div class="wrap"><textarea id="num" rows="2" placeholder="번호나 문자를 붙여 넣으세요"></textarea><button type="button" class="x" id="clear" aria-label="입력한 번호 지우기" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
 <div id="msg" role="status"></div>
 <div id="pick"></div>
 </form>
+<section>
 <h2>받을 택배</h2>
 <p class="meta" id="sync" role="status">이 기기에만 저장돼요. 다른 사람은 볼 수 없어요.</p>
 <div id="list"></div>
 <details id="doneBox" hidden><summary id="doneHead">배송완료</summary><div id="doneList"></div></details>
-<p class="meta">조회 버튼을 누르면 번호를 복사하고 택배사 공식 페이지를 열어요. 번호가 자동 입력되지 않으면 붙여넣기 하세요. 배송완료는 직접 눌러 표시해요.</p>
+</section>
+<footer>조회하면 번호가 복사되고 택배사 페이지가 열려요. 번호가 비어 있으면 붙여 넣으세요.</footer>
 </main>
 <script>
 const C={
@@ -135,32 +161,33 @@ function link(c,n,cls,label){
 }
 function pick(){
  const t=$('num').value,found=find(t),box=$('pick');box.replaceChildren();
- if(!found.length){$('msg').textContent=t.trim()?'10~13자리 운송장 번호를 찾지 못했어요.':'';return}
+ if(!found.length){$('msg').className=t.trim()?'bad':'';$('msg').textContent=t.trim()?'10~13자리 운송장 번호를 찾지 못했어요.':'';return}
+ $('msg').className='';
  const one=found.length===1?found[0]:null;
  $('msg').textContent=!one?'번호가 '+found.length+'개 있어요. 조회할 번호를 골라 주세요.':one.c.length===1?one.n+' → '+C[one.c[0]][0]+'로 추정돼요.':one.n.length+'자리는 여러 택배사가 써요. 골라 주세요.';
  found.forEach(({n,c:main})=>{
-  const part=el('div','found');if(!one)part.append(el('div','num',n));
-  main.forEach(c=>{const r=el('div','row');r.append(link(c,n,'btn primary',C[c][0]+' 조회'));part.append(r)});
+  const part=el('div','found'),r=el('div','row'),more=el('div','row');if(!one)part.append(el('div','num',n));
+  main.forEach(c=>r.append(link(c,n,main.length===1?'btn primary':'btn',C[c][0]+(main.length===1?' 조회':''))));part.append(r);
   const d=el('details');d.append(el('summary','meta','다른 택배사로 조회'));
-  Object.keys(C).filter(c=>!main.includes(c)).forEach(c=>{const r=el('div','row');r.append(link(c,n,'btn',C[c][0]));d.append(r)});
+  Object.keys(C).filter(c=>!main.includes(c)).forEach(c=>more.append(link(c,n,'btn',C[c][0])));d.append(more);
   part.append(d);box.append(part);
  });
 }
 const stamp=t=>t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
 function cardOf(it){
- const card=el('div','card hist');
+ const card=el('div','hist');
  card.append(el('div','meta',[C[it.c][0],it.d?stamp(it.d)+' 완료':stamp(it.t)].filter(Boolean).join(' · ')),el('div','num',it.n));
  const row=el('div','row');
- const del=el('button','x','✕');del.type='button';del.setAttribute('aria-label',it.n+' 삭제');
- del.onclick=()=>{if(del.dataset.sure)remove(it.n);else{del.dataset.sure=1;del.textContent='삭제?';del.style.color='var(--accent)';del.style.fontSize='13px'}};
+ const del=el('button','x');del.append($('clear').firstElementChild.cloneNode(true));del.type='button';del.setAttribute('aria-label',it.n+' 삭제');
+ del.onclick=()=>{if(del.dataset.sure)remove(it.n);else{del.dataset.sure=1;del.textContent='삭제';del.classList.add('sure');del.setAttribute('aria-label',it.n+' 정말 삭제')}};
  const fin=el('button','',it.d?'완료 취소':'배송완료');fin.type='button';
  fin.onclick=()=>{items=items.map(i=>i.n===it.n?{...i,d:i.d?0:Date.now()}:i);changed()};
- row.append(link(it.c,it.n,it.d?'btn':'btn primary','다시 조회'),fin);
+ row.append(link(it.c,it.n,'btn','다시 조회'),fin);
  card.append(row,del);return card;
 }
 function render(){
  const open=items.filter(i=>!i.d),done=items.filter(i=>i.d).sort((a,b)=>b.d-a.d);
- $('list').replaceChildren(...(open.length?open.map(cardOf):[el('div','card meta',done.length?'받을 택배가 없어요.':'아직 조회한 번호가 없어요.')]));
+ $('list').replaceChildren(...(open.length?open.map(cardOf):[el('div','empty',done.length?'받을 택배가 없어요.':'아직 조회한 번호가 없어요.')]));
  $('doneBox').hidden=!done.length;$('doneHead').textContent='배송완료 '+done.length+'건';
  $('doneList').replaceChildren(...done.map(cardOf));
 }
