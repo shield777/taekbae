@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>내 택배함</title>
+<meta name="description" content="운송장 번호나 배송 문자를 붙여 넣으면 택배사 공식 조회 페이지를 열어 줘요.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#111214" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="내 택배함">
+<meta property="og:title" content="내 택배함">
+<meta property="og:description" content="배송 문자를 붙여 넣으면 택배 조회를 바로 열어 줘요.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#17191c;--sub:#646a73;--line:#dfe2e7;--accent:#c8251f;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--card:#1b1d21;--ink:#eceef1;--sub:#9aa0a9;--line:#30343b;--accent:#ff6b60;--on:#17191c}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,sans-serif}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:24px;margin:0 0 12px}h2{font-size:15px;color:var(--sub);margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+button,a.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;text-decoration:none;text-align:center;cursor:pointer}
+.primary,a.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1;min-width:0}
+.num{font-size:18px;font-variant-numeric:tabular-nums;user-select:all;word-break:break-all}
+.meta{color:var(--sub);font-size:13px}
+#msg{min-height:22px;font-size:14px;color:var(--accent);margin:6px 0 0}
+.wrap{position:relative}.wrap textarea{padding-right:48px}
+.x{position:absolute;top:4px;right:4px;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--sub);font-size:18px}
+.hist{position:relative}.hist>.meta{margin-right:44px}
+.found+.found{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+#doneBox>summary{cursor:pointer;color:var(--sub);font-size:15px;font-weight:600;padding:12px 0}
+#doneList .num{color:var(--sub)}
+#install strong{display:block;margin-bottom:4px}#install p{margin:0;font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>📦 내 택배함</h1>
+<div class="card" id="install" hidden><strong>번호를 넣기 전에 홈 화면에 추가하세요</strong><p id="how"></p><div class="row"><a class="btn primary" id="ext" hidden>사파리로 열기</a><button type="button" id="later">그냥 쓰기</button></div></div>
+<form class="card" id="form">
+<label for="num">운송장 번호 또는 배송 문자</label>
+<div class="wrap"><textarea id="num" rows="2" placeholder="번호를 넣거나 문자를 붙여 넣으세요"></textarea><button type="button" class="x" id="clear" aria-label="입력한 번호 지우기" hidden>✕</button></div>
+<div id="msg" role="status"></div>
+<div id="pick"></div>
+</form>
+<h2>받을 택배</h2>
+<p class="meta" id="sync" role="status">이 기기에만 저장돼요. 다른 사람은 볼 수 없어요.</p>
+<div id="list"></div>
+<details id="doneBox" hidden><summary id="doneHead">배송완료</summary><div id="doneList"></div></details>
+<p class="meta">조회 버튼을 누르면 번호를 복사하고 택배사 공식 페이지를 열어요. 번호가 자동 입력되지 않으면 붙여넣기 하세요. 배송완료는 직접 눌러 표시해요.</p>
+</main>
+<script>
+const C={
+ epost:['우체국택배','https://m.epost.go.kr/postal/mobile/mobile.trace.RetrieveDomRigiTraceList.comm?sid1=',/우체국|우정/],
+ cj:['CJ대한통운','https://trace.cjlogistics.com/next/tracking.html?wblNo=',/CJ|대한통운/i],
+ hanjin:['한진택배','https://www.hanjin.com/kor/CMS/DeliveryMgr/WaybillResult.do?mCode=MN038&schLang=KR&wblnumText2=',/한진/],
+ lotte:['롯데택배','https://www.lotteglogis.com/mobile/reservation/tracking/linkView?InvNo=',/롯데/],
+ logen:['로젠택배','https://m.ilogen.com/m/personal/trace/',/로젠/]
+};
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+
+/* ── 저장 (이 기기 안에만) ──
+   항목: c 택배사, n 번호, t 조회 시각, d 배송완료 시각 */
+const KEY='taekbae.v1';
+const valid=i=>i&&C[i.c]&&/^\d+$/.test(i.n);
+let items=[];
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));items=Array.isArray(s)?s.filter(valid):[]}catch(e){}}
+function changed(){
+ try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){$('sync').textContent='이 브라우저에서는 저장이 안 돼요. 닫으면 이력이 사라져요.'}
+ render();
+}
+function record(c,n){
+ const old=items.find(i=>i.n===n)||{};
+ items=[{c,n,t:Date.now(),d:old.d},...items.filter(i=>i.n!==n)];changed();
+}
+function remove(n){items=items.filter(i=>i.n!==n);changed();pick()}
+
+/* ── 문자에서 번호 찾기 ── */
+const PHONE=[
+ /(?<![\d-])(?:\+?82[- .]?)?\(?0?(?:1[016-9]|2|[3-6]\d|70|80|50\d)\)?[- .]\d{3,4}[- .]\d{4}(?![\d-])/g,
+ /(?<![\d-])1[5-9]\d\d-\d{4}(?![\d-])/g,
+ /(?<![\d-])01[016-9]\d{7,8}(?![\d-])/g,
+ /(?:전화|연락처|문의|기사님?|고객센터|☎|tel)[^\d\n]{0,6}0\d{8,11}(?!\d)/gi
+];
+const DATE=[
+ /(?<!\d)20\d\d ?[-./년] ?(?:0?[1-9]|1[0-2]) ?[-./월] ?(?:[12]\d|3[01]|0?[1-9])(?!\d)일?/g,
+ /(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?!\d)/g,
+ /(?<!\d)\d{1,2} ?[시분월일](?!\d)/g
+];
+const NUM=/(?<![\d-])(?:\d{10,13}|\d{2,6}(?:-\d{2,7}){1,4}|\d{3,5}(?: \d{3,5}){2}|\d{6} \d{6})(?![\d-])/g;
+const LABEL=/(운송장|송장|등기)|(?:주문|예약|결제|승인|계좌|상품|고객) ?(?:번호|코드|no)/gi;
+const MALL=/롯데 ?(?:온|on|홈쇼핑|마트|백화점|닷컴|하이마트|슈퍼|아이몰)|CJ ?(?:온스타일|제일제당|더마켓|올리브영|오쇼핑)/gi;
+const names=s=>{s=s.replace(MALL,' ');return Object.keys(C).filter(k=>C[k][2].test(s))};
+function find(text){
+ const lone=/^[\d\s-]+$/.test(text);
+ let t=text;const blank=m=>'\u25a0'.repeat(m.length);
+ PHONE.concat(DATE).forEach(r=>{t=t.replace(r,blank)});
+ let found=[],end=0,kind='';
+ for(const m of t.matchAll(NUM)){
+  const n=m[0].replace(/\D/g,'');
+  const gap=t.slice(end,m.index);
+  const near=[...gap.slice(-30).matchAll(LABEL)].pop();
+  if(near)kind=near[1]?'yes':'no';else if(!found.length&&!end||!/^[\s,/·및와과&]*$/.test(gap))kind='';
+  end=m.index+m[0].length;
+  if(n.length<10||n.length>13)continue;
+  if(/^050\d{9}$/.test(n)&&kind!=='yes'&&!lone)continue;
+  if(!found.some(f=>f.n===n))found.push({n,kind,gap});
+ }
+ found=found.filter(f=>f.kind!=='no');
+ if(found.some(f=>f.kind==='yes'))found=found.filter(f=>f.kind==='yes');
+ const all=names(text),each=found.length>1&&found.every(f=>names(f.gap).length===1);
+ return found.map(f=>({n:f.n,c:guess(each?names(f.gap):all,f.n)}));
+}
+function guess(named,n){
+ if(named.length===1)return named;
+ const past=items.find(i=>i.n===n);
+ if(past)return [past.c];
+ return {10:['cj','hanjin','lotte'],11:['logen'],12:['cj','hanjin','lotte'],13:['epost']}[n.length]||[];
+}
+
+/* ── 화면 ── */
+function link(c,n,cls,label){
+ const a=el('a',cls,label);a.href=C[c][1]+n;a.target='_blank';a.rel='noopener';
+ a.onclick=()=>{navigator.clipboard?.writeText(n).catch(()=>{});setTimeout(()=>record(c,n),0)};
+ return a;
+}
+function pick(){
+ const t=$('num').value,found=find(t),box=$('pick');box.replaceChildren();
+ if(!found.length){$('msg').textContent=t.trim()?'10~13자리 운송장 번호를 찾지 못했어요.':'';return}
+ const one=found.length===1?found[0]:null;
+ $('msg').textContent=!one?'번호가 '+found.length+'개 있어요. 조회할 번호를 골라 주세요.':one.c.length===1?one.n+' → '+C[one.c[0]][0]+'로 추정돼요.':one.n.length+'자리는 여러 택배사가 써요. 골라 주세요.';
+ found.forEach(({n,c:main})=>{
+  const part=el('div','found');if(!one)part.append(el('div','num',n));
+  main.forEach(c=>{const r=el('div','row');r.append(link(c,n,'btn primary',C[c][0]+' 조회'));part.append(r)});
+  const d=el('details');d.append(el('summary','meta','다른 택배사로 조회'));
+  Object.keys(C).filter(c=>!main.includes(c)).forEach(c=>{const r=el('div','row');r.append(link(c,n,'btn',C[c][0]));d.append(r)});
+  part.append(d);box.append(part);
+ });
+}
+const stamp=t=>t?new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+function cardOf(it){
+ const card=el('div','card hist');
+ card.append(el('div','meta',[C[it.c][0],it.d?stamp(it.d)+' 완료':stamp(it.t)].filter(Boolean).join(' · ')),el('div','num',it.n));
+ const row=el('div','row');
+ const del=el('button','x','✕');del.type='button';del.setAttribute('aria-label',it.n+' 삭제');
+ del.onclick=()=>{if(del.dataset.sure)remove(it.n);else{del.dataset.sure=1;del.textContent='삭제?';del.style.color='var(--accent)';del.style.fontSize='13px'}};
+ const fin=el('button','',it.d?'완료 취소':'배송완료');fin.type='button';
+ fin.onclick=()=>{items=items.map(i=>i.n===it.n?{...i,d:i.d?0:Date.now()}:i);changed()};
+ row.append(link(it.c,it.n,it.d?'btn':'btn primary','다시 조회'),fin);
+ card.append(row,del);return card;
+}
+function render(){
+ const open=items.filter(i=>!i.d),done=items.filter(i=>i.d).sort((a,b)=>b.d-a.d);
+ $('list').replaceChildren(...(open.length?open.map(cardOf):[el('div','card meta',done.length?'받을 택배가 없어요.':'아직 조회한 번호가 없어요.')]));
+ $('doneBox').hidden=!done.length;$('doneHead').textContent='배송완료 '+done.length+'건';
+ $('doneList').replaceChildren(...done.map(cardOf));
+}
+$('num').oninput=()=>{$('clear').hidden=!$('num').value;pick()};
+$('clear').onclick=()=>{$('num').value='';$('clear').hidden=true;pick();$('num').focus()};
+$('form').onsubmit=e=>e.preventDefault();
+addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+load();render();
+navigator.storage?.persist?.().catch(()=>{});
+
+/* ── 홈 화면 추가 안내 ── */
+{
+ const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/.test(ua);
+ const inApp=/KAKAOTALK|NAVER\(|Instagram|FBA[NV]|Line\//i.test(ua),kakao=/KAKAOTALK/i.test(ua);
+ const app=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+ let hid=false;try{hid=localStorage.getItem('taekbae.later')==='1'}catch(e){}
+ if((ios||android)&&!app&&!hid){
+  $('how').textContent=inApp?(ios?'지금은 다른 앱 안에서 열려 있어요. 사파리로 연 다음 홈 화면에 추가해 주세요.':'지금은 다른 앱 안에서 열려 있어요. 크롬으로 연 다음 홈 화면에 추가해 주세요.')
+   :ios?'공유 버튼(안 보이면 ⋯ 버튼 안)을 누르고 "홈 화면에 추가"를 고르세요. 추가하지 않으면 며칠 뒤 이력이 지워질 수 있어요.':'브라우저 메뉴(⋮)에서 "홈 화면에 추가"를 고르세요.';
+  if(kakao){$('ext').hidden=false;$('ext').textContent=ios?'사파리로 열기':'브라우저로 열기';$('ext').href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}
+  $('install').hidden=false;
+ }
+ $('later').onclick=()=>{$('install').hidden=true;try{localStorage.setItem('taekbae.later','1')}catch(e){}};
+}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
