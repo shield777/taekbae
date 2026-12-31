@@ -56,7 +56,7 @@ section{margin-top:40px}
 .hist>.meta{margin-right:52px}.hist .x{top:6px;right:-12px}
 .hist .row>*{flex:0 0 auto}
 .empty{padding:28px 0;color:var(--sub);font-size:15px}
-#doneBox{margin-top:16px}#doneHead{font-size:15px;font-weight:600}
+#doneBox{margin-top:16px}#keep{margin-bottom:12px}#doneHead{font-size:15px;font-weight:600}
 #doneList .num{color:var(--sub);font-weight:500}
 #install{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px;margin-bottom:28px}
 #install strong{display:block;margin-bottom:4px}#install p{font-size:14px;color:var(--sub)}
@@ -79,7 +79,7 @@ footer{margin-top:40px;color:var(--sub);font-size:13px}
 <h2>받을 택배</h2>
 <p class="meta" id="sync" role="status">이 기기에만 저장돼요. 다른 사람은 볼 수 없어요.</p>
 <div id="list"></div>
-<details id="doneBox" hidden><summary id="doneHead">배송완료</summary><div id="doneList"></div></details>
+<details id="doneBox" hidden><summary id="doneHead">배송완료</summary><p class="meta" id="keep">완료한 지 30일이 지나면 자동으로 지워져요.</p><div id="doneList"></div></details>
 </section>
 <footer>조회하면 번호가 복사되고 택배사 페이지가 열려요. 번호가 비어 있으면 붙여 넣으세요.</footer>
 </main>
@@ -89,7 +89,12 @@ const C={
  cj:['CJ대한통운','https://trace.cjlogistics.com/next/tracking.html?wblNo=',/CJ|대한통운/i],
  hanjin:['한진택배','https://www.hanjin.com/kor/CMS/DeliveryMgr/WaybillResult.do?mCode=MN038&schLang=KR&wblnumText2=',/한진/],
  lotte:['롯데택배','https://www.lotteglogis.com/mobile/reservation/tracking/linkView?InvNo=',/롯데/],
- logen:['로젠택배','https://m.ilogen.com/m/personal/trace/',/로젠/]
+ logen:['로젠택배','https://m.ilogen.com/m/personal/trace/',/로젠/],
+ gs:['GS25 편의점택배','https://www.cvsnet.co.kr/invoice/tracking.do?invoice_no=',/GS ?25|GS ?(?:편의점|포스트박스|postbox)|반값 ?택배/i],
+ kd:['경동택배','https://kdexp.com/service/delivery/etc/delivery.do?barcode=',/경동 ?택배/],
+ chunil:['천일택배','https://www.chunil.co.kr/HTrace/HTrace.jsp?transNo=',/천일 ?택배/],
+ // 일양은 번호가 자동으로 들어가지 않아 붙여 넣어야 한다.
+ ilyang:['일양로지스','https://www.ilyanglogis.co.kr/page/Tracking.do?blNum=',/일양/]
 };
 const $=id=>document.getElementById(id);
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
@@ -100,6 +105,9 @@ const KEY='taekbae.v1';
 const valid=i=>i&&C[i.c]&&/^\d+$/.test(i.n);
 let items=[];
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));items=Array.isArray(s)?s.filter(valid):[]}catch(e){}}
+// 배송완료로 표시한 지 30일이 지난 번호는 지운다. 받을 택배는 건드리지 않는다.
+const KEEP=30*24*60*60*1000;
+function tidy(){const left=items.filter(i=>!i.d||Date.now()-i.d<KEEP);if(left.length!==items.length){items=left;changed()}}
 function changed(){
  try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){$('sync').textContent='이 브라우저에서는 저장이 안 돼요. 닫으면 이력이 사라져요.'}
  render();
@@ -122,7 +130,7 @@ const DATE=[
  /(?<!\d)\d{1,2}:\d{2}(?::\d{2})?(?!\d)/g,
  /(?<!\d)\d{1,2} ?[시분월일](?!\d)/g
 ];
-const NUM=/(?<![\d-])(?:\d{10,13}|\d{2,6}(?:-\d{2,7}){1,4}|\d{3,5}(?: \d{3,5}){2}|\d{6} \d{6})(?![\d-])/g;
+const NUM=/(?<![\d-])(?:\d{10,14}|\d{2,6}(?:-\d{2,7}){1,4}|\d{3,5}(?: \d{3,5}){2}|\d{6} \d{6})(?![\d-])/g;
 const LABEL=/(운송장|송장|등기)|(?:주문|예약|결제|승인|계좌|상품|고객) ?(?:번호|코드|no)/gi;
 const MALL=/롯데 ?(?:온|on|홈쇼핑|마트|백화점|닷컴|하이마트|슈퍼|아이몰)|CJ ?(?:온스타일|제일제당|더마켓|올리브영|오쇼핑)/gi;
 const names=s=>{s=s.replace(MALL,' ');return Object.keys(C).filter(k=>C[k][2].test(s))};
@@ -137,7 +145,9 @@ function find(text){
   const near=[...gap.slice(-30).matchAll(LABEL)].pop();
   if(near)kind=near[1]?'yes':'no';else if(!found.length&&!end||!/^[\s,/·및와과&]*$/.test(gap))kind='';
   end=m.index+m[0].length;
-  if(n.length<10||n.length>13)continue;
+  if(n.length<10||n.length>14)continue;
+  // 14자리는 주문번호인 경우가 많아, 운송장이라는 근거가 있을 때만 받는다.
+  if(n.length===14&&kind!=='yes'&&!lone&&!names(text).includes('kd'))continue;
   if(/^050\d{9}$/.test(n)&&kind!=='yes'&&!lone)continue;
   if(!found.some(f=>f.n===n))found.push({n,kind,gap});
  }
@@ -150,6 +160,7 @@ function guess(named,n){
  if(named.length===1)return named;
  const past=items.find(i=>i.n===n);
  if(past)return [past.c];
+ if(named.length)return named;
  return {10:['cj','hanjin','lotte'],11:['logen'],12:['cj','hanjin','lotte'],13:['epost']}[n.length]||[];
 }
 
@@ -161,14 +172,14 @@ function link(c,n,cls,label){
 }
 function pick(){
  const t=$('num').value,found=find(t),box=$('pick');box.replaceChildren();
- if(!found.length){$('msg').className=t.trim()?'bad':'';$('msg').textContent=t.trim()?'10~13자리 운송장 번호를 찾지 못했어요.':'';return}
+ if(!found.length){$('msg').className=t.trim()?'bad':'';$('msg').textContent=t.trim()?'10~14자리 운송장 번호를 찾지 못했어요.':'';return}
  $('msg').className='';
  const one=found.length===1?found[0]:null;
- $('msg').textContent=!one?'번호가 '+found.length+'개 있어요. 조회할 번호를 골라 주세요.':one.c.length===1?one.n+' → '+C[one.c[0]][0]+'로 추정돼요.':one.n.length+'자리는 여러 택배사가 써요. 골라 주세요.';
+ $('msg').textContent=!one?'번호가 '+found.length+'개 있어요. 조회할 번호를 골라 주세요.':one.c.length===1?one.n+' → '+C[one.c[0]][0]+'로 추정돼요.':one.c.length?'택배사가 여러 곳일 수 있어요. 골라 주세요.':'택배사를 골라 주세요.';
  found.forEach(({n,c:main})=>{
   const part=el('div','found'),r=el('div','row'),more=el('div','row');if(!one)part.append(el('div','num',n));
   main.forEach(c=>r.append(link(c,n,main.length===1?'btn primary':'btn',C[c][0]+(main.length===1?' 조회':''))));part.append(r);
-  const d=el('details');d.append(el('summary','meta','다른 택배사로 조회'));
+  const d=el('details');d.open=!main.length;d.append(el('summary','meta',main.length?'다른 택배사로 조회':'택배사 선택'));
   Object.keys(C).filter(c=>!main.includes(c)).forEach(c=>more.append(link(c,n,'btn',C[c][0])));d.append(more);
   part.append(d);box.append(part);
  });
@@ -195,7 +206,8 @@ $('num').oninput=()=>{$('clear').hidden=!$('num').value;pick()};
 $('clear').onclick=()=>{$('num').value='';$('clear').hidden=true;pick();$('num').focus()};
 $('form').onsubmit=e=>e.preventDefault();
 addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
-load();render();
+load();render();tidy();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tidy()});
 navigator.storage?.persist?.().catch(()=>{});
 
 /* ── 홈 화면 추가 안내 ── */
