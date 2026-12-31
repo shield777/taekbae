@@ -61,6 +61,7 @@ section{margin-top:40px}
 #install{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px;margin-bottom:28px}
 #install strong{display:block;margin-bottom:4px}#install p{font-size:14px;color:var(--sub)}
 #install a.btn.primary{min-height:44px;font-size:15px;border-radius:10px}
+#names{margin-top:12px}
 footer{margin-top:40px;color:var(--sub);font-size:13px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -81,7 +82,7 @@ footer{margin-top:40px;color:var(--sub);font-size:13px}
 <div id="list"></div>
 <details id="doneBox" hidden><summary id="doneHead">배송완료</summary><p class="meta" id="keep">완료한 지 30일이 지나면 자동으로 지워져요.</p><div id="doneList"></div></details>
 </section>
-<footer>조회하면 번호가 복사되고 택배사 페이지가 열려요. 번호가 비어 있으면 붙여 넣으세요.</footer>
+<footer>조회하면 번호가 복사되고 택배사 페이지가 열려요. 번호가 비어 있으면 붙여 넣으세요.<p id="names"></p></footer>
 </main>
 <script>
 const C={
@@ -206,6 +207,7 @@ $('num').oninput=()=>{$('clear').hidden=!$('num').value;pick()};
 $('clear').onclick=()=>{$('num').value='';$('clear').hidden=true;pick();$('num').focus()};
 $('form').onsubmit=e=>e.preventDefault();
 addEventListener('storage',e=>{if(e.key===KEY){load();render()}});
+$('names').textContent='조회 가능한 택배사: '+Object.values(C).map(c=>c[0]).join(', ');
 load();render();tidy();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tidy()});
 navigator.storage?.persist?.().catch(()=>{});
